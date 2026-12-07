@@ -6,7 +6,7 @@
  *  - 그 외 상태(IMPORTED/DISCARDED/OPEN): 읽기 뷰(+ 복원/Case 보기)
  * 반영은 Idempotency-Key 로 멱등. 충돌 3종(revision/응답 유실/다른 탭 중복)을 회복 UI 로 처리.
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isAxiosError } from 'axios'
 import CapIcon from '@/components/capture/CapIcon.vue'
@@ -27,12 +27,12 @@ import { projectBindingApi } from '@/services/projectBindingApi'
 import { defaultBody, stepBody, useCaptureReview } from '@/composables/useCaptureReview'
 import { useCaptureToast } from '@/composables/useCaptureToast'
 import { useTeamStore } from '@/stores/teamStore'
-import type { CaptureArtifact, CaptureDetail, VerificationResult, VerificationScope } from '@/types/capture'
+import type { CaptureArtifact, CaptureDetail } from '@/types/capture'
 import type { ProjectBinding } from '@/types/projectBinding'
 import { ATTEMPT_RESULT_LABELS, CAPTURE_STATE_LABELS } from '@/utils/captureLabels'
 
 type SubmitError = 'revision' | 'network' | 'duplicate' | null
-type ModalKind = 'edit-context' | 'edit-step' | 'edit-solution' | 'file-info' | 'original' | 'discard' | null
+type ModalKind = 'file-info' | 'original' | 'discard' | null
 
 const route = useRoute()
 const router = useRouter()
@@ -229,145 +229,12 @@ async function onRestore() {
 
 // ── 편집 모달 ───────────────────────────────────────────────────────────────
 const modal = ref<ModalKind>(null)
-const ctxForm = reactive({ title: '', body: '' })
-const stepForm = reactive({ id: '', title: '', body: '' })
-const solForm = reactive({
-  id: '', title: '', description: '', clearVerification: false,
-  result: 'NOT_RUN' as VerificationResult, scope: '' as VerificationScope | '',
-  executed: false, command: '', testId: '', ranAt: '', commitSha: '', evidence: '',
-  errors: [] as string[],
-})
 const fileInfo = ref<CaptureArtifact | null>(null)
-
-function openEditContext() {
-  ctxForm.title = review.draft.title
-  ctxForm.body = review.draft.body
-  modal.value = 'edit-context'
-}
-function saveContext() {
-  if (!ctxForm.title.trim()) {
-    toast('제목을 입력해 주세요.')
-    return
-  }
-  review.draft.title = ctxForm.title.trim()
-  review.draft.body = ctxForm.body
-  review.draft.dirty = true
-  modal.value = null
-}
-function resetContext() {
-  if (!detail.value) return
-  review.draft.title = detail.value.capture.title ?? ''
-  review.draft.body = defaultBody(detail.value.capture.content)
-  review.draft.dirty = true
-  modal.value = null
-}
-
-function openEditStep(id: string) {
-  const a = review.attemptById.value.get(id)
-  const e = review.draft.stepEdits[id] ?? {}
-  stepForm.id = id
-  stepForm.title = e.title ?? a?.detail.title ?? ''
-  stepForm.body = e.body ?? (a ? stepBody(a) : '')
-  modal.value = 'edit-step'
-}
-function saveStep() {
-  if (!stepForm.title.trim()) {
-    toast('제목을 입력해 주세요.')
-    return
-  }
-  if (/@(?:attach|snippet)\(/.test(stepForm.body)) {
-    toast('첨부 마커를 직접 넣지 말고 근거 파일에서 선택해 주세요.')
-    return
-  }
-  review.draft.stepEdits[stepForm.id] = {
-    ...(review.draft.stepEdits[stepForm.id] ?? {}),
-    title: stepForm.title.trim(),
-    body: stepForm.body,
-  }
-  review.draft.dirty = true
-  modal.value = null
-}
-function resetStep() {
-  delete review.draft.stepEdits[stepForm.id]
-  review.draft.dirty = true
-  modal.value = null
-}
-
-function openEditSolution(id: string) {
-  const s = detail.value?.solutions.find((x) => x.clientSolutionId === id)
-  if (!s) return
-  const v = review.solutionValue(s)
-  const ver = v.verification ?? { result: 'NOT_RUN' as VerificationResult, scope: null, executed: false }
-  Object.assign(solForm, {
-    id,
-    title: v.title,
-    description: v.description,
-    clearVerification: review.draft.solutionEdits[id]?.clearVerification ?? false,
-    result: ver.result,
-    scope: ver.scope ?? '',
-    executed: ver.executed,
-    command: ver.command ?? '',
-    testId: ver.testId ?? '',
-    ranAt: ver.ranAt ?? '',
-    commitSha: ver.commitSha ?? '',
-    evidence: ver.evidence ?? '',
-    errors: [],
-  })
-  modal.value = 'edit-solution'
-}
-function saveSolution() {
-  const errors: string[] = []
-  if (!solForm.title.trim()) errors.push('해결책 제목을 입력해 주세요.')
-  if (!solForm.clearVerification && solForm.result === 'PASSED') {
-    if (!solForm.executed) errors.push('PASSED로 반영하려면 실제로 실행한 검증이어야 합니다.')
-    if (![solForm.command, solForm.testId, solForm.evidence].some((x) => x.trim())) {
-      errors.push('실행 명령, 테스트 ID 또는 결과 근거를 입력해 주세요.')
-    }
-  }
-  if (!solForm.clearVerification && solForm.ranAt && Number.isNaN(Date.parse(solForm.ranAt))) {
-    errors.push('실행 시각을 ISO 형식으로 입력하거나 비워 주세요.')
-  }
-  if (errors.length) {
-    solForm.errors = errors
-    return
-  }
-  const nn = (s: string) => (s.trim() ? s.trim() : null)
-  review.draft.solutionEdits[solForm.id] = {
-    title: solForm.title.trim().slice(0, 200),
-    description: solForm.description,
-    clearVerification: solForm.clearVerification,
-    ...(!solForm.clearVerification
-      ? {
-          verification: {
-            result: solForm.result,
-            scope: solForm.scope || null,
-            command: nn(solForm.command),
-            testId: nn(solForm.testId),
-            executed: solForm.executed,
-            ranAt: nn(solForm.ranAt),
-            commitSha: nn(solForm.commitSha),
-            evidence: nn(solForm.evidence),
-          },
-        }
-      : {}),
-  }
-  review.draft.dirty = true
-  modal.value = null
-  toast('해결책 수정사항을 반영 초안에 적용했어요.')
-}
-function resetSolution() {
-  delete review.draft.solutionEdits[solForm.id]
-  review.draft.dirty = true
-  modal.value = null
-}
 
 function openFileInfo(id: string) {
   fileInfo.value = detail.value?.artifacts.find((f) => f.clientArtifactId === id) ?? null
   modal.value = 'file-info'
 }
-
-const RESULT_OPTIONS: VerificationResult[] = ['NOT_RUN', 'PASSED', 'FAILED', 'INCONCLUSIVE']
-const SCOPE_OPTIONS: VerificationScope[] = ['LOCAL', 'CI', 'MANUAL']
 
 function stateTone(): string {
   const s = detail.value?.capture.status
@@ -449,9 +316,9 @@ function stateTone(): string {
         </div>
         <div class="review-layout">
           <div class="review-content">
-            <ContextCard :review="review" :detail="detail" @edit="openEditContext" @original="modal = 'original'" />
-            <AttemptTimeline :review="review" :detail="detail" @edit-step="openEditStep" />
-            <SolutionList :review="review" :detail="detail" @edit-solution="openEditSolution" />
+            <ContextCard :review="review" :detail="detail" @original="modal = 'original'" />
+            <AttemptTimeline :review="review" :detail="detail" />
+            <SolutionList :review="review" :detail="detail" />
             <ArtifactList :review="review" :detail="detail" @file-info="openFileInfo" />
             <ProjectSection :review="review" :projects="projects" :suggested-id="detail.capture.projectBindingId ?? null" />
           </div>
@@ -522,59 +389,6 @@ function stateTone(): string {
     </template>
 
     <!-- ───────── 모달 ───────── -->
-    <CapModal :show="modal === 'edit-context'" title="Case에 반영할 내용 수정" large @close="modal = null">
-      <label class="form-field"><span>제목</span><input v-model="ctxForm.title" class="cap-input" maxlength="200" /></label>
-      <label class="form-field"><span>본문 (Markdown)</span><textarea v-model="ctxForm.body" class="cap-input" rows="14" /></label>
-      <p class="tiny muted">수집 원본은 보존됩니다. 이 내용은 최종 Case 본문에 적용됩니다.</p>
-      <template #footer>
-        <button type="button" class="btn ghost" @click="resetContext">원본으로 되돌리기</button>
-        <button type="button" class="btn" @click="modal = null">취소</button>
-        <button type="button" class="btn primary" @click="saveContext">검토에 적용</button>
-      </template>
-    </CapModal>
-
-    <CapModal :show="modal === 'edit-step'" title="시도 기록 수정" large @close="modal = null">
-      <label class="form-field"><span>Step 제목</span><input v-model="stepForm.title" class="cap-input" maxlength="200" /></label>
-      <label class="form-field"><span>Step 본문 (Markdown)</span><textarea v-model="stepForm.body" class="cap-input" rows="8" /></label>
-      <p class="tiny muted">Insight는 별도 정보로 이관됩니다. 첨부는 파일 선택 영역에서 포함 여부를 바꿔주세요.</p>
-      <template #footer>
-        <button type="button" class="btn ghost" @click="resetStep">원본으로 되돌리기</button>
-        <button type="button" class="btn" @click="modal = null">취소</button>
-        <button type="button" class="btn primary" @click="saveStep">검토에 적용</button>
-      </template>
-    </CapModal>
-
-    <CapModal :show="modal === 'edit-solution'" title="해결책과 검증 정보 수정" large @close="modal = null">
-      <label class="form-field"><span>해결책 제목</span><input v-model="solForm.title" class="cap-input" /></label>
-      <label class="form-field"><span>상세 설명</span><textarea v-model="solForm.description" class="cap-input" rows="3" /></label>
-      <label class="choice"><input v-model="solForm.clearVerification" class="check" type="checkbox" /><span>검증 정보를 제외하고 반영</span></label>
-      <div :style="solForm.clearVerification ? 'opacity: .4; pointer-events: none' : ''">
-        <div class="form-grid">
-          <label class="form-field"><span>검증 결과</span>
-            <select v-model="solForm.result" class="cap-input"><option v-for="r in RESULT_OPTIONS" :key="r" :value="r">{{ r }}</option></select>
-          </label>
-          <label class="form-field"><span>검증 범위</span>
-            <select v-model="solForm.scope" class="cap-input"><option value="">미지정</option><option v-for="s in SCOPE_OPTIONS" :key="s" :value="s">{{ s }}</option></select>
-          </label>
-        </div>
-        <label class="choice"><input v-model="solForm.executed" class="check" type="checkbox" /><span>실제로 실행한 검증이에요</span></label>
-        <label class="form-field"><span>실행 명령</span><input v-model="solForm.command" class="cap-input" /></label>
-        <label class="form-field"><span>테스트 ID</span><input v-model="solForm.testId" class="cap-input" /></label>
-        <div class="form-grid">
-          <label class="form-field"><span>실행 시각 (ISO 형식, 선택)</span><input v-model="solForm.ranAt" class="cap-input" /></label>
-          <label class="form-field"><span>Commit SHA (선택)</span><input v-model="solForm.commitSha" class="cap-input" /></label>
-        </div>
-        <label class="form-field"><span>실행 결과·근거</span><textarea v-model="solForm.evidence" class="cap-input" rows="3" /></label>
-      </div>
-      <p class="tiny muted">PASSED는 실제 실행 여부와 명령·테스트 ID·결과 근거 중 하나가 필요합니다.</p>
-      <div v-if="solForm.errors.length" class="error-list" role="alert"><p v-for="(e, i) in solForm.errors" :key="i">{{ e }}</p></div>
-      <template #footer>
-        <button type="button" class="btn ghost" @click="resetSolution">원본으로 되돌리기</button>
-        <button type="button" class="btn" @click="modal = null">취소</button>
-        <button type="button" class="btn primary" @click="saveSolution">검토에 적용</button>
-      </template>
-    </CapModal>
-
     <CapModal :show="modal === 'file-info'" title="근거 파일 정보" @close="modal = null">
       <div v-if="fileInfo" class="row">
         <div class="file-icon"><CapIcon name="file" /></div>
