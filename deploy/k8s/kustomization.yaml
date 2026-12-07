@@ -11,4 +11,4 @@ resources:
 images:
 - name: error-archive-fe
   newName: ghcr.io/studieo-javry/error-archive-fe
-  newTag: 606fa38eb14d6881cb8530e4a62e81a8aa62e330
+  newTag: b1124da5afd430485728e61b7d802b1ce884a510
