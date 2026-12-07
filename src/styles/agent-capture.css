@@ -208,6 +208,8 @@ html.dark .cap-toast { background: #e4e4e7; color: #18181b; }
 .cap .summary .summary-actions { display: flex; flex-direction: column; gap: 8px; }
 .cap .kv { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; padding: 7px 0; }
 .cap .kv > span { color: var(--muted); }
+/* 프로젝트 값 — 한 줄 유지 + 다른 값들처럼 우측 정렬(긴 값은 말줄임) */
+.cap .summary .kv strong.kv-proj { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cap .hint { font-size: 11px; color: var(--muted); margin-top: 9px; line-height: 1.8; }
 
 .cap .section { margin-bottom: 32px; scroll-margin-top: 20px; }
@@ -216,6 +218,24 @@ html.dark .cap-toast { background: #e4e4e7; color: #18181b; }
 .cap .section-nav { display: flex; gap: 18px; align-items: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; margin: 25px 0 28px; overflow: auto; }
 .cap .section-nav a { text-decoration: none; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .cap .section-nav a:hover { color: var(--green); }
+/* 01·02·03 섹션 제목만 목업 폰트/크기로(넘버링 .num 은 기존 green/10px/mono 유지) */
+.cap #context .section-head h3,
+.cap #attempts .section-head h3,
+.cap #solutions .section-head h3 { font-size: 18px; font-weight: 650; letter-spacing: -.035em; line-height: 1.45; }
+/* 수정 트리거 — 플레인 텍스트(버튼 디자인 없음) */
+.cap .edit-link { border: 0; background: none; padding: 0; font-size: 12px; color: var(--soft); cursor: pointer; }
+.cap .edit-link:hover { color: var(--text); }
+.cap .edit-link:disabled { opacity: .4; cursor: not-allowed; }
+/* 본문 마크다운(공용 MarkdownBody)을 캡처 검토 화면에서만 목업 규격으로 정렬(공용 컴포넌트 미변경) */
+.cap .markdown-body { font-size: 13px; line-height: 1.75; color: var(--muted); }
+.cap .markdown-body > :first-child { margin-top: 0; }
+.cap .markdown-body p { margin: 0 0 9px; }
+.cap .markdown-body strong { color: var(--text); font-weight: 600; }
+.cap .markdown-body h1 { font-size: 15px; font-weight: 700; color: var(--text); margin: 22px 0 8px; }
+.cap .markdown-body h2 { font-size: 14px; font-weight: 700; color: var(--text); margin: 22px 0 8px; }
+.cap .markdown-body h3 { font-size: 13px; font-weight: 600; color: var(--text); margin: 18px 0 8px; }
+.cap .markdown-body ul, .cap .markdown-body ol { padding-left: 20px; margin: 8px 0; }
+.cap .markdown-body li { margin: 2px 0; }
 
 /* 문제 맥락 — compact brief(contextD) */
 .cap .ctx-modified { padding: 19px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
@@ -261,11 +281,13 @@ html.dark .cap-toast { background: #e4e4e7; color: #18181b; }
 .cap .attempt-main { min-width: 0; flex: 1; padding-left: 22px; position: relative; }
 .cap .attempt-main::before { content: ''; width: 1px; position: absolute; left: 3px; top: 24px; bottom: -27px; background: var(--line); }
 .cap .attempt:last-child .attempt-main::before { display: none; }
-.cap .led { position: absolute; width: 8px; height: 8px; border-radius: 50%; top: 11px; left: 0; background: var(--blue); box-shadow: 0 0 12px #3b82f64d; }
-.cap .led.FAILED { background: #f43f5e; box-shadow: 0 0 12px #f43f5e55; }
-.cap .led.RESOLVED { background: #10b981; box-shadow: 0 0 12px #10b98155; }
+.cap .led { position: absolute; width: 10px; height: 10px; border-radius: 50%; top: 9px; left: -1px; background: var(--blue); box-shadow: 0 0 14px 4px rgba(59, 130, 246, .4); }
+.cap .led.FAILED { background: #f43f5e; box-shadow: 0 0 14px 4px rgba(244, 63, 94, .4); }
+.cap .led.RESOLVED { background: #10b981; box-shadow: 0 0 14px 4px rgba(16, 185, 129, .4); }
 .cap .attempt.exclude .attempt-main { opacity: .46; }
-.cap .attempt-title { font-size: 14px; font-weight: 500; padding-top: 4px; }
+.cap .attempt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cap .attempt-title { font-size: 14px; font-weight: 500; }
+.cap .attempt-type { padding: 1.5px 7px; border-radius: 5px; background: var(--hover); font-size: 11px; color: var(--muted); }
 .cap .attempt-desc { font-size: 12px; line-height: 1.85; color: var(--muted); margin-top: 10px; white-space: pre-wrap; }
 .cap .attempt-footer { margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .cap .insight { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--amber) 20%, transparent); background: var(--amber-bg); color: var(--amber); padding: 9px 12px; border-radius: 7px; font-size: 11px; }
@@ -285,9 +307,45 @@ html.dark .cap-toast { background: #e4e4e7; color: #18181b; }
 .cap .status-text-native:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .cap .preview-status-text { font-size: 11px; font-weight: 650; white-space: nowrap; }
 
-/* 해결책 */
-.cap .solution { border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--panel); margin-bottom: 12px; }
-.cap .solution.exclude { background: transparent; }
+/* 해결책 — 플랫(박스 없음) + SOLUTION FOUND + 연결 시도 칩 + 인라인 리치 검증 */
+.cap .solution { display: flex; gap: 14px; padding: 0; margin-bottom: 30px; }
+.cap .solution:last-child { margin-bottom: 0; }
+.cap .solution .select-col { padding-top: 2px; flex: none; }
+.cap .sol-main { flex: 1; min-width: 0; }
+.cap .solution.exclude .sol-main { opacity: .46; }
+.cap .sol-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--green); font-family: ui-monospace, monospace; margin-bottom: 9px; }
+.cap .sol-head { display: flex; align-items: center; gap: 10px; }
+.cap .sol-head .sol-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.cap .sol-head .sol-check { width: 17px; height: 17px; color: var(--accent); flex: none; stroke-width: 2.6; }
+.cap .sol-desc { font-size: 13px; line-height: 1.75; color: var(--muted); margin-top: 11px; }
+.cap .sol-steps-label { font-size: 11px; font-weight: 600; color: var(--muted); margin: 18px 0 9px; }
+.cap .sol-step-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cap .sol-step-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px 6px 12px; max-width: 320px; cursor: pointer; transition: border-color .15s, background .15s; }
+.cap .sol-step-chip:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--tint) 55%, var(--panel)); }
+.cap .sol-step-chip.excluded { opacity: .55; text-decoration: line-through; }
+.cap .sol-step-chip .nd { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+.cap .sol-step-chip.excluded .nd { background: var(--soft); }
+.cap .sol-step-chip .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cap .sol-step-chip .go { width: 13px; height: 13px; color: var(--soft); flex: none; }
+.cap .sol-step-chip:hover .go { color: var(--green); }
+@keyframes cap-flash { 0% { background: color-mix(in srgb, var(--accent) 17%, transparent); } 100% { background: transparent; } }
+.cap .attempt-main.cap-flash { animation: cap-flash 1.3s ease-out; border-radius: 10px; }
+/* 인라인 리치 검증(03 전용 — 공용 VerifyBlock 은 읽기뷰/미리보기에서 유지) */
+.cap .sol-verify { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.cap .sol-verify-head { display: flex; align-items: center; gap: 11px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+.cap .sol-verify-head .v-title { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cap .sol-verify-head .v-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 999px; }
+.cap .sol-verify-head .v-pill svg { width: 12px; height: 12px; stroke-width: 3.2; }
+.cap .sol-verify-head .v-pill.green { background: var(--tint); color: var(--gt); }
+.cap .sol-verify-head .v-pill.rose { background: var(--rose-bg); color: var(--rose); }
+.cap .sol-verify-head .v-pill.amber { background: var(--amber-bg); color: var(--amber); }
+.cap .sol-verify-head .v-scope { font-size: 11px; color: var(--muted); margin-left: auto; }
+.cap .sol-verify-grid { padding: 2px 16px 8px; }
+.cap .sol-verify-field { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cap .sol-verify-field:last-child { border-bottom: 0; }
+.cap .sol-verify-field dt { font-size: 11px; font-weight: 600; color: var(--soft); margin-bottom: 6px; }
+.cap .sol-verify-field dd { margin: 0; font-size: 12.5px; color: var(--text); line-height: 1.7; overflow-wrap: anywhere; }
+.cap .sol-verify-field .v-cmd { display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 9px 12px; font-family: ui-monospace, monospace; font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cap .verify { background: var(--bg); border-radius: 8px; padding: 15px; margin-top: 15px; }
 .cap .verify pre { font-size: 11px; white-space: pre-wrap; margin: 10px 0; overflow-wrap: anywhere; color: var(--muted); }
 .cap .verify .v-grid { display: flex; gap: 18px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 9px; }

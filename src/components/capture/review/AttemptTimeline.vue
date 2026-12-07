@@ -5,12 +5,20 @@ import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import { statusOf, stepBody } from '@/composables/useCaptureReview'
 import type { CaptureReview } from '@/composables/useCaptureReview'
 import type { CaptureAttempt, CaptureDetail, StepStatus } from '@/types/capture'
-import { ATTEMPT_RESULT_LABELS, STEP_STATUS_LABELS } from '@/utils/captureLabels'
+import { STEP_STATUS_LABELS } from '@/utils/captureLabels'
 
 const props = defineProps<{ review: CaptureReview; detail: CaptureDetail }>()
 const emit = defineEmits<{ 'edit-step': [id: string] }>()
 
 const STEP_OPTIONS = Object.entries(STEP_STATUS_LABELS) as [StepStatus, string][]
+
+const ATTEMPT_TYPE_LABELS: Record<string, string> = {
+  CODE_CHANGE: 'Code Change', CONFIG: 'Config', DEPENDENCY: 'Dependency',
+  ENV: 'Environment', ROLLBACK: 'Rollback', INVESTIGATION: 'Investigation', OTHER: 'Other',
+}
+function typeLabel(t: string | null | undefined): string {
+  return t ? ATTEMPT_TYPE_LABELS[t] ?? t : ''
+}
 
 function attempt(id: string): CaptureAttempt | undefined {
   return props.review.attemptById.value.get(id)
@@ -18,10 +26,6 @@ function attempt(id: string): CaptureAttempt | undefined {
 function statusFor(id: string): StepStatus {
   const a = attempt(id)
   return props.review.draft.stepEdits[id]?.status ?? (a ? statusOf(a.result) : 'IN_PROGRESS')
-}
-function resultLabel(id: string): string {
-  const a = attempt(id)
-  return a ? ATTEMPT_RESULT_LABELS[a.result] : ''
 }
 function descFor(id: string): string {
   const a = attempt(id)
@@ -60,14 +64,6 @@ function selectNone() {
   props.review.draft.attempts = []
   props.review.draft.dirty = true
 }
-function reorder(id: string, dir: number) {
-  const order = props.review.draft.order
-  const i = order.indexOf(id)
-  const n = i + dir
-  if (n < 0 || n >= order.length) return
-  ;[order[i], order[n]] = [order[n], order[i]]
-  props.review.draft.dirty = true
-}
 function setStatus(id: string, value: string) {
   props.review.draft.stepEdits[id] = { ...(props.review.draft.stepEdits[id] ?? {}), status: value as StepStatus }
   props.review.draft.dirty = true
@@ -87,8 +83,9 @@ function setStatus(id: string, value: string) {
 
     <div class="timeline">
       <div
-        v-for="(id, index) in review.draft.order"
+        v-for="id in review.draft.order"
         :key="id"
+        :id="`cap-step-${id}`"
         class="attempt"
         :class="{ exclude: !selected(id) }"
       >
@@ -103,22 +100,16 @@ function setStatus(id: string, value: string) {
         </div>
         <div class="attempt-main">
           <span class="led" :class="statusFor(id)" />
-          <div class="row between">
-            <div class="grow">
-              <p class="attempt-title">{{ review.draft.stepEdits[id]?.title ?? attempt(id)?.detail.title }}</p>
-              <span class="tiny muted">{{ attempt(id)?.attemptType }} · 원본 결과: {{ resultLabel(id) }}</span>
-            </div>
-            <div class="row" style="gap: 1px">
-              <button type="button" class="iconbtn" aria-label="시도 위로 이동" :disabled="index === 0" @click="reorder(id, -1)"><CapIcon name="up" /></button>
-              <button type="button" class="iconbtn" aria-label="시도 아래로 이동" :disabled="index === review.draft.order.length - 1" @click="reorder(id, 1)"><CapIcon name="down" /></button>
-            </div>
+          <div class="attempt-head">
+            <p class="attempt-title">{{ review.draft.stepEdits[id]?.title ?? attempt(id)?.detail.title }}</p>
+            <span v-if="attempt(id)?.attemptType" class="attempt-type">{{ typeLabel(attempt(id)?.attemptType) }}</span>
           </div>
 
           <div class="attempt-desc">
             <MarkdownBody :content="descFor(id)" />
           </div>
 
-          <div v-if="attempt(id)?.detail.insight" class="insight"><strong>Insight</strong> · {{ attempt(id)?.detail.insight }}</div>
+          <div v-if="attempt(id)?.detail.insight" class="insight"><strong>Insight:</strong> {{ attempt(id)?.detail.insight }}</div>
 
           <div class="file-chips">
             <span
@@ -146,7 +137,7 @@ function setStatus(id: string, value: string) {
             </span>
             <span class="grow" />
             <span v-if="edited(id)" class="badge green">수정됨</span>
-            <button type="button" class="text-btn" :disabled="!selected(id)" @click="emit('edit-step', id)">수정</button>
+            <button type="button" class="edit-link" :disabled="!selected(id)" @click="emit('edit-step', id)">Edit</button>
           </div>
         </div>
       </div>
