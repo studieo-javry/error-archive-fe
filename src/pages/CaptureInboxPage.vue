@@ -279,17 +279,19 @@ const HISTORY_FILTERS: { value: CaptureStatus | ''; label: string }[] = [
               <span>{{ shortDate(r.updatedAt) }}</span><span>·</span><span>{{ metaText(r) }}</span>
             </div>
           </div>
-          <button
-            v-if="tab === 'queue'"
-            type="button"
-            class="row-trash"
-            title="폐기"
-            aria-label="폐기"
-            @click.stop="onDiscard(r.captureUuid)"
-          ><CapIcon name="trash" /></button>
-          <button type="button" class="btn small" @click="open(r.captureUuid)">
-            <span>{{ tab === 'history' ? '기록 보기' : '검토하기' }}</span> <CapIcon name="arrow" />
-          </button>
+          <div class="row-acts">
+            <button
+              v-if="tab === 'queue'"
+              type="button"
+              class="row-trash"
+              title="폐기"
+              aria-label="폐기"
+              @click.stop="onDiscard(r.captureUuid)"
+            ><CapIcon name="trash" /></button>
+            <button type="button" class="btn small" @click="open(r.captureUuid)">
+              <span>{{ tab === 'history' ? '기록 보기' : '검토하기' }}</span> <CapIcon name="arrow" />
+            </button>
+          </div>
         </article>
       </div>
 
@@ -336,11 +338,13 @@ const HISTORY_FILTERS: { value: CaptureStatus | ''; label: string }[] = [
 .cap-tools .raw { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 8px 0; outline: 0; color: var(--text); width: 100%; }
 .cap-tools .raw:focus { border-color: var(--accent); }
 .cap-list { border-top: 1px solid var(--line); }
-.capture-row { position: relative; padding: 24px 6px 24px 0; border-bottom: 1px solid var(--line); display: flex; gap: 20px; align-items: center; }
+.capture-row { position: relative; padding: 24px 6px 24px 0; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: center; }
 .capture-row::before { content: ""; position: absolute; left: -13px; top: 22px; bottom: 22px; width: 2px; background: var(--accent); opacity: 0; transition: opacity 0.2s; }
 .capture-row:hover::before { opacity: 1; }
 .capture-row .row-main { flex: 1; min-width: 0; cursor: pointer; }
 .capture-row:hover .row-title { color: var(--green); }
+/* 액션 묶음 — 휴지통과 검토하기 버튼을 가깝게(목업 .acts gap:8px). */
+.row-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 /* 폐기 휴지통 — 고스트. 행 호버 시 등장, 아이콘에 올리면 색만 빨강(배경·테두리 없음). */
 .row-trash { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--soft); flex-shrink: 0; opacity: 0; transform: translateX(4px); transition: opacity 0.15s, transform 0.15s, color 0.15s; }
 .capture-row:hover .row-trash, .capture-row:focus-within .row-trash { opacity: 1; transform: none; }
