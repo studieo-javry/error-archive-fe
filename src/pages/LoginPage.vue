@@ -7,11 +7,13 @@ import { useAuth } from '@/composables/useAuth'
 const store = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-const { startOAuthFlow, handleCallback, loginAsGuest } = useAuth()
+const { startOAuthFlow, handleCallback, loginAsGuest, enterReviewer } = useAuth()
 const rememberMe = ref(true)
 const loading = ref(false)
 const guestLoading = ref(false)
 const guestError = ref(false)
+const reviewerLoading = ref(false)
+const reviewerError = ref(false)
 
 if (store.isAuthenticated) {
   router.replace((route.query.redirect as string) || '/home')
@@ -42,6 +44,17 @@ async function handleGuest() {
   } catch {
     guestError.value = true
     guestLoading.value = false
+  }
+}
+
+async function handleReviewer() {
+  reviewerLoading.value = true
+  reviewerError.value = false
+  try {
+    await enterReviewer()
+  } catch {
+    reviewerError.value = true
+    reviewerLoading.value = false
   }
 }
 </script>
@@ -86,6 +99,16 @@ async function handleGuest() {
         가입 없이 데모 워크스페이스를 둘러볼 수 있어요. 변경사항은 매일 초기화됩니다.
       </p>
       <p v-if="guestError" class="mt-2 text-[11px] text-rose-500">둘러보기를 시작할 수 없어요. 잠시 후 다시 시도해주세요.</p>
+
+      <!-- 채용 담당자용 — 소유자 계정을 읽기 전용(쓰기 차단)으로 둘러보기. 절제형 센터 링크. -->
+      <button
+        class="mt-5 mx-auto block text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline disabled:opacity-50 disabled:no-underline"
+        :disabled="reviewerLoading"
+        @click="handleReviewer"
+      >
+        {{ reviewerLoading ? '들어가는 중...' : '채용 담당자이신가요? 내 계정 읽기 전용으로 둘러보기 →' }}
+      </button>
+      <p v-if="reviewerError" class="mt-2 text-[11px] text-rose-500">둘러보기를 시작할 수 없어요. 잠시 후 다시 시도해주세요.</p>
 
       <p v-if="isOfflineMode" class="mt-4 text-[11px] text-zinc-400 dark:text-zinc-500">
         Offline mode — mock login enabled

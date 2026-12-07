@@ -2,6 +2,7 @@ import apiClient from './apiClient'
 import type {
   TokenResponse,
   GuestTokenResponse,
+  ReviewerTokenResponse,
   AuthorizeUrlResponse,
   MyProfile,
   PublicProfile,
@@ -25,6 +26,11 @@ export const authApi = {
   /** 로그인 없이 둘러보기 — OAuth 없이 임시 게스트 세션 발급(public). 데모 비활성 시 404. */
   guest() {
     return apiClient.post<GuestTokenResponse>('/auth/guest')
+  },
+
+  /** 채용 담당자 내 계정 둘러보기 — OAuth 없이 소유자 계정 읽기 전용(VIEWER) 토큰 발급(public). 비활성 시 404. */
+  reviewer() {
+    return apiClient.post<ReviewerTokenResponse>('/auth/reviewer')
   },
 
   refresh() {
