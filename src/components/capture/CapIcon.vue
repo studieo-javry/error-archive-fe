@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   alert: 'm12 3 10 18H2L12 3Zm0 6v5m0 3h.01',
   external: 'M13 5h6v6m0-6-9 9M19 13v6H5V5h6',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6',
 }
 
 const props = defineProps<{ name: string }>()
