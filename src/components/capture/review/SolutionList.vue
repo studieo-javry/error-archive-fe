@@ -2,7 +2,6 @@
 // 03 해결책 후보 — 포함 선택·연결 시도(클릭 스크롤)·인라인 수정(제목·설명·검증 항목추가).
 import { reactive, ref } from 'vue'
 import CapIcon from '@/components/capture/CapIcon.vue'
-import MarkdownBody from '@/components/common/MarkdownBody.vue'
 import { useCaptureToast } from '@/composables/useCaptureToast'
 import type { CaptureReview } from '@/composables/useCaptureReview'
 import type { CaptureDetail, CaptureSolution, Verification, VerificationResult, VerificationScope } from '@/types/capture'
