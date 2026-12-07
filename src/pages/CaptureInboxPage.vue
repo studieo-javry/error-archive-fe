@@ -139,6 +139,31 @@ function setTab(next: Tab) {
 function open(uuid: string) {
   router.push({ name: 'captureReview', params: { uuid } })
 }
+// 검토 대기 큐에서 초안 폐기(DISCARDED). 낙관적으로 목록에서 빼고, 실행취소 시 restore 로 복원.
+async function onDiscard(uuid: string) {
+  const idx = queueItems.value.findIndex((c) => c.captureUuid === uuid)
+  if (idx === -1) return
+  const removed = queueItems.value[idx]
+  queueItems.value.splice(idx, 1)
+  try {
+    await captureApi.discard(uuid)
+  } catch {
+    queueItems.value.splice(idx, 0, removed)
+    toast('폐기하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    return
+  }
+  toast('기록을 폐기함으로 옮겼어요', {
+    label: '실행취소',
+    run: async () => {
+      try {
+        await captureApi.restore(uuid)
+        queueItems.value.splice(Math.min(idx, queueItems.value.length), 0, removed)
+      } catch {
+        toast('되돌리지 못했어요. 검토 이력 › 폐기됨에서 복원할 수 있어요.')
+      }
+    },
+  })
+}
 function goConnections() {
   router.push({ name: 'settingsIntegrations' })
 }
@@ -254,6 +279,14 @@ const HISTORY_FILTERS: { value: CaptureStatus | ''; label: string }[] = [
               <span>{{ shortDate(r.updatedAt) }}</span><span>·</span><span>{{ metaText(r) }}</span>
             </div>
           </div>
+          <button
+            v-if="tab === 'queue'"
+            type="button"
+            class="row-trash"
+            title="폐기"
+            aria-label="폐기"
+            @click.stop="onDiscard(r.captureUuid)"
+          ><CapIcon name="trash" /></button>
           <button type="button" class="btn small" @click="open(r.captureUuid)">
             <span>{{ tab === 'history' ? '기록 보기' : '검토하기' }}</span> <CapIcon name="arrow" />
           </button>
@@ -308,6 +341,12 @@ const HISTORY_FILTERS: { value: CaptureStatus | ''; label: string }[] = [
 .capture-row:hover::before { opacity: 1; }
 .capture-row .row-main { flex: 1; min-width: 0; cursor: pointer; }
 .capture-row:hover .row-title { color: var(--green); }
+/* 폐기 휴지통 — 고스트. 행 호버 시 등장, 아이콘에 올리면 색만 빨강(배경·테두리 없음). */
+.row-trash { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--soft); flex-shrink: 0; opacity: 0; transform: translateX(4px); transition: opacity 0.15s, transform 0.15s, color 0.15s; }
+.capture-row:hover .row-trash, .capture-row:focus-within .row-trash { opacity: 1; transform: none; }
+.row-trash :deep(svg) { width: 16px; height: 16px; }
+.row-trash:hover { color: var(--rose); }
+@media (hover: none) { .row-trash { opacity: 1; transform: none; } }
 .row-title { font-size: 16px; font-weight: 500; line-height: 1.6; display: block; border: 0; background: none; text-align: left; padding: 0; transition: color 0.15s; cursor: pointer; color: var(--text); }
 .excerpt { font-size: 12px; color: var(--muted); margin: 5px 0 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 700px; }
 .meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; flex-wrap: wrap; }
