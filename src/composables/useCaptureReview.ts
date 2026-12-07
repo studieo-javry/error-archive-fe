@@ -62,6 +62,8 @@ export interface StepEditDraft {
   title?: string
   body?: string
   status?: StepStatus
+  attemptType?: string
+  insight?: string
 }
 
 export interface SolutionEditDraft {

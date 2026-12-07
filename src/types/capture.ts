@@ -195,6 +195,10 @@ export interface StepEditRequest {
   body?: string | null
   /** 최종 Step 상태 정정. null 이면 Attempt 결과서 파생된 기본값. */
   status?: StepStatus | null
+  /** Step 유형 override. null/미지정이면 캡처 원본, 빈 문자열이면 유형 없음. */
+  attemptType?: string | null
+  /** Step Insight override. null 이면 캡처 원본, 빈 문자열이면 Insight 없음. */
+  insight?: string | null
 }
 
 /** 검토 중 Solution 수정. SolutionEditRequest. */
