@@ -62,6 +62,24 @@ export function useAuth() {
     router.push(`/w/${data.workspaceSlug}/home`)
   }
 
+  /**
+   * 채용 담당자 "내 계정 둘러보기" — 소유자 계정을 읽기 전용(VIEWER)으로 진입한다.
+   * 쓰기는 서버(ViewerReadOnlyFilter)가 403 으로 막으므로 데이터는 변형되지 않는다. refresh 없음.
+   */
+  async function enterReviewer() {
+    const { data } = await authApi.reviewer()
+    store.setAccessToken(data.accessToken)
+    store.userId = data.userId
+    // 게스트 플래그 잔존 방지(혹시 모를 전환 케이스). 리뷰어는 별도 FE 상태 없이 일반 세션처럼 진입하고,
+    // 모든 쓰기는 서버(ViewerReadOnlyFilter)가 403 으로 막는다.
+    store.setGuest(false)
+    tourStore.reset()
+
+    await fetchUser()
+    // 소유자 기본 워크스페이스로 — '/home' 이 로그인 콜백과 동일하게 기본 WS 로 해석된다.
+    router.push('/home')
+  }
+
   async function fetchUser() {
     if (!store.isAuthenticated) return
     const { data } = await authApi.getMe()
@@ -78,5 +96,5 @@ export function useAuth() {
     }
   }
 
-  return { startOAuthFlow, handleCallback, loginAsGuest, startSignup, fetchUser, logout }
+  return { startOAuthFlow, handleCallback, loginAsGuest, enterReviewer, startSignup, fetchUser, logout }
 }

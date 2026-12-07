@@ -65,6 +65,16 @@ export interface GuestTokenResponse {
   displayName: string
 }
 
+/** iam-api `POST /auth/reviewer` — 채용 담당자 "내 계정 둘러보기" 읽기 전용(VIEWER) 토큰. refresh 없음. */
+export interface ReviewerTokenResponse {
+  tokenType: string
+  accessToken: string
+  accessTokenExpiresAt: string
+  userId: number
+  displayName: string
+  defaultWorkspaceId: number | null
+}
+
 /** core-api `GET /demo/guide` — 사용 가이드가 따라갈 샘플 케이스(야간 리셋마다 id 가 바뀜)와 그 공개 아티클. */
 export interface DemoGuideResponse {
   caseId: number
